@@ -60,11 +60,12 @@ class Window(Object):
             Gadget.create(gadget.type, self, gadget_id)
 
     def remove_gadget(self, gadget):
+        """Removes a gadget, given either the gadget or its component id."""
+        gadget_id = getattr(gadget, 'id', gadget)
         swi.swi("Toolbox_ObjectMiscOp", "IiIi",
-                0, self.id, Window.RemoveGadget, gadget)
-        if gadget in self.components:
-            # If this wasn't created through add_gadget it won't be in components
-            del self.components[gadget.id]
+                0, self.id, Window.RemoveGadget, gadget_id)
+        # If this wasn't created through add_gadget it won't be in components
+        self.components.pop(gadget_id, None)
 
     @property
     def menu_id(self):

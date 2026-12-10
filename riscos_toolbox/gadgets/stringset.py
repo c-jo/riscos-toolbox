@@ -32,6 +32,8 @@ class StringSet(Gadget):
     ReturnPopUpMenu          = 0x00000002
     # Method constants
     IndexedSelection         = 0x00000001
+    # ValueChanged event flags
+    ValueChanged_TooLong     = 0x00000001
 
     # There are two ways to set the selected; by string or by index.
     # After some consideration, the solution that made the most sense was to
@@ -94,7 +96,7 @@ class StringSetDefinition(GadgetDefinition):
 class StringSetValueChangedEvent(ToolboxEvent):
     event_id = StringSet.ValueChanged
 
-    _fields_ = [("_new_string", ctypes.c_char * 212)]
+    _fields_ = [("_new_string", ctypes.c_char * 240)]
 
     @property
     def new_string(self):

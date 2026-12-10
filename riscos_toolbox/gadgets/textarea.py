@@ -31,6 +31,9 @@ class TextArea(Gadget):
     WordWrap             = 0x00000004
     ValidFlags           = 0xC0000007
 
+    # GetSelection flags
+    SelectionText        = 0x00000001  # Return the text, rather than the indices
+
     @property
     def state(self):
         return self._miscop_get_unsigned(TextArea.GetState)
@@ -72,10 +75,11 @@ class TextArea(Gadget):
     @property
     def selection(self):
         bufsize = swi.swi('Toolbox_ObjectMiscOp', 'IiIi0;.....i',
-                          0, self.window.id, TextArea.GetSelection, self.id)
+                          TextArea.SelectionText, self.window.id, TextArea.GetSelection, self.id)
         buf = swi.block((bufsize + 3) // 4)
         swi.swi('Toolbox_ObjectMiscOp', 'IiIibi',
-                0, self.window.id, TextArea.GetSelection, self.id, buf, bufsize)
+                TextArea.SelectionText, self.window.id, TextArea.GetSelection, self.id,
+                buf, bufsize)
         return buf.nullstring()
 
     # This one just replaces the text according to the selection points
@@ -86,7 +90,9 @@ class TextArea(Gadget):
 
     @property
     def cursor(self):
-        self._miscop_get_unsigned(TextArea.GetCursorPosition)
+        # The cursor position is returned in R4, rather than R0
+        return swi.swi('Toolbox_ObjectMiscOp', 'IiIi;....I',
+                       0, self.window.id, TextArea.GetCursorPosition, self.id)
 
     @cursor.setter
     def cursor(self, pos):
