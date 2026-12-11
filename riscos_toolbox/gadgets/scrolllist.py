@@ -51,6 +51,45 @@ class ScrollList(Gadget):
         swi.swi('Toolbox_ObjectMiscOp', 'IiIii',
                 0, self.window.id, ScrollList.MakeVisible, self.id, index)
 
+    def select_item(self, index):
+        swi.swi('Toolbox_ObjectMiscOp', 'IiIii',
+                0, self.window.id, ScrollList.SelectItem, self.id, index)
+
+    def deselect_item(self, index):
+        swi.swi('Toolbox_ObjectMiscOp', 'IiIii',
+                0, self.window.id, ScrollList.DeselectItem, self.id, index)
+
+    @property
+    def count(self):
+        return self._miscop_get_unsigned(ScrollList.CountItems)
+
+    def get_item_text(self, index):
+        size = swi.swi('Toolbox_ObjectMiscOp', 'IiIi00i;.....i',
+                       0, self.window.id, ScrollList.GetItemText, self.id, index)
+        buf = swi.block((size + 3) // 4)
+        swi.swi('Toolbox_ObjectMiscOp', 'IiIibii',
+                0, self.window.id, ScrollList.GetItemText, self.id, buf, size, index)
+        return buf.nullstring()
+
+    def set_item_text(self, index, text):
+        swi.swi('Toolbox_ObjectMiscOp', 'IiIisi',
+                0, self.window.id, ScrollList.SetItemText, self.id, text, index)
+
+    # A tuple of (foreground, background)
+    @property
+    def colour(self):
+        return swi.swi('Toolbox_ObjectMiscOp', 'IiIi;II',
+                       0, self.window.id, ScrollList.GetColour, self.id)
+
+    @colour.setter
+    def colour(self, colour):
+        fg, bg = colour
+        swi.swi('Toolbox_ObjectMiscOp', 'IiIiII',
+                0, self.window.id, ScrollList.SetColour, self.id, fg, bg)
+
+    def set_font(self, *args, **kwargs):
+        self._miscop_set_font(ScrollList.SetFont, *args, **kwargs)
+
     @property
     def multisel(self):
         return self.state & 1 != 0
