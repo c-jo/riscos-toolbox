@@ -28,12 +28,12 @@ class ColourMenu(Object):
 
     @property
     def colour(self):
-        colour = self._miscop_get_signed(1)
+        colour = self._miscop_get_signed(ColourMenu.GetColour)
         return Colour(colour) if 0 <= colour <= 16 else Colour.NoSelection
 
     @colour.setter
     def colour(self, colour):
-        self._miscop_set_signed(0, Colour(colour))
+        self._miscop_set_signed(ColourMenu.SetColour, Colour(colour).value)
 
     @property
     def none_available(self):
@@ -67,4 +67,4 @@ class ColourMenuSelectionEvent(ToolboxEvent):
 
     @property
     def selection(self):
-        return Colour(self.selection)
+        return Colour(self._selection)
