@@ -8,9 +8,11 @@ class DisplayField(Gadget):
     SetFont = _type + 2
 
     # Flags
-    LeftJustified = 0
-    RightJustified = 1
-    Centered = 2
+    GenerateValueChanged = 0x00000001
+    LeftJustified = 0x00000000
+    RightJustified = 0x00000002
+    Centered = 0x00000004
+    Justification = 0x00000006
 
     # Properties
     @property

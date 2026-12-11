@@ -1,5 +1,7 @@
 """RISC OS Toolbox - Gadgets - ActionButton"""
 
+import swi
+
 from . import Gadget
 from ..events import ToolboxEvent
 
@@ -25,6 +27,11 @@ class ActionButton(Gadget):
     ClickShowCentred   = 0x00000010
     ClickShowAtPointer = 0x00000020
 
+    # Show flags for click_show_flags
+    ShowTransient = 0x00000001
+    ShowCentred   = 0x00000002
+    ShowAtPointer = 0x00000004
+
     # Properties
     @property
     def text(self):
@@ -42,13 +49,31 @@ class ActionButton(Gadget):
     def event(self, ev):
         return self._miscop_set_signed(ActionButton.SetEvent, ev)
 
+    # Click show has two parts: the id of the object to show (click_show) and
+    # how to show it (click_show_flags). Setting one preserves the other.
+    def _get_click_show(self):
+        return swi.swi('Toolbox_ObjectMiscOp', 'IiIi;II',
+                       0, self.window.id, ActionButton.GetClickShow, self.id)
+
+    def _set_click_show(self, object_id, flags):
+        swi.swi('Toolbox_ObjectMiscOp', 'IiIiII',
+                0, self.window.id, ActionButton.SetClickShow, self.id, object_id, flags)
+
     @property
     def click_show(self):
-        return self._miscop_get_unsigned(ActionButton.GetClickShow)
+        return self._get_click_show()[0]
 
     @click_show.setter
     def click_show(self, click_show):
-        self._miscop_set_unsigned(ActionButton.SetClickShow, click_show)
+        self._set_click_show(click_show, self._get_click_show()[1])
+
+    @property
+    def click_show_flags(self):
+        return self._get_click_show()[1]
+
+    @click_show_flags.setter
+    def click_show_flags(self, flags):
+        self._set_click_show(self._get_click_show()[0], flags)
 
     # Methods
     def set_font(self, *args, **kwargs):
