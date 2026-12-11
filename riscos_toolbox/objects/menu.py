@@ -45,6 +45,7 @@ class Menu(Object):
     SubMenu        = class_id + 2
     Selection      = class_id + 3
     # Constants
+    ClickShowTransient  = 0x00000001  # For Set/GetClickShow
     AddEntryBefore      = 0x00000001
     AddEntryAtBeginning = -1
     AddEntryAtEnd       = -2
@@ -85,6 +86,8 @@ class Menu(Object):
         SubMenu = 0x00000400
         GenerateSubMenuEvent = 0x00000800
         ClickShowTransient = 0x00001000
+        ClickShowCentred = 0x00002000
+        ClickShowAtPointer = 0x00004000
 
         def __init__(self, menu, id):
             self.menu = menu
@@ -115,7 +118,8 @@ class Menu(Object):
             return buf.nullstring()
 
         def _miscop_set_string(self, op, value):
-            swi.swi('Toolbox_ObjectMiscOp', 'IiIis', value)
+            swi.swi('Toolbox_ObjectMiscOp', 'IiIis',
+                    0, self.menu.id, op, self.id, value)
 
         @property
         def tick(self):
@@ -163,13 +167,13 @@ class Menu(Object):
 
         @submenu_event.setter
         def submenu_event(self, submenu_event):
-            return self._miscop_set_signed(Menu.SetSubMenuShow, submenu_event)
+            return self._miscop_set_signed(Menu.SetSubMenuEvent, submenu_event)
 
         @property
         def click_show(self):
             object_id, flags = swi.swi('Toolbox_ObjectMiscOp', 'IiIi;ii',
                                        0, self.menu.id, Menu.GetClickShow, self.id)
-            return ClickShow(object_id, flags & Menu.Entry.ClickShowTransient != 0)
+            return ClickShow(object_id, flags & Menu.ClickShowTransient != 0)
 
         @click_show.setter
         def click_show(self, click_show):
@@ -177,7 +181,7 @@ class Menu(Object):
                 click_show = ClickShow(click_show, False)
             swi.swi('Toolbox_ObjectMiscOp', 'IiIiii',
                     0, self.menu.id, Menu.SetClickShow, self.id, click_show.object_id,
-                    Menu.Entry.ClickShowTransient if click_show.transient else 0)
+                    Menu.ClickShowTransient if click_show.transient else 0)
 
         @property
         def click_event(self):
@@ -212,26 +216,41 @@ class Menu(Object):
              submenu_event=None, click_event=None,
              help_message=None):
         details = Menu.MenuTemplateEntry(component)
-        text_buffer = ctypes.create_string_buffer(text.encode("latin-1"))
-        details.text = ctypes.addressof(text_buffer)
-        details.max_text = len(details.text) + 1
-        if click_event:
+        buffers = []  # Keep the string buffers alive until the SWI has been called
+
+        def c_string(string):
+            buf = ctypes.create_string_buffer(string.encode("latin-1"))
+            buffers.append(buf)
+            return ctypes.addressof(buf), len(buf)
+
+        details.text, details.max_text = c_string(text)
+        if click_show is not None:
+            details.click_show, _ = c_string(click_show)
+        if submenu_show is not None:
+            details.submenu_show, _ = c_string(submenu_show)
+            details.flags |= Menu.Entry.SubMenu
+        if submenu_event is not None:
+            details.submenu_event = submenu_event
+            details.flags |= Menu.Entry.GenerateSubMenuEvent
+        if click_event is not None:
             details.click_event = click_event
+        if help_message is not None:
+            details.help_message, details.max_help = c_string(help_message)
 
         return swi.swi('Toolbox_ObjectMiscOp', 'IiIiI;i',
                        flags, self.id, Menu.AddEntry, where, ctypes.addressof(details))
 
     def add_at_end(self, *args, **kwargs):
-        self._add(0, Menu.AddEntryAtEnd, *args, **kwargs)
+        return self._add(0, Menu.AddEntryAtEnd, *args, **kwargs)
 
     def add_at_beginning(self, *args, **kwargs):
-        self._add(0, Menu.AddEntryAtBeginning, *args, **kwargs)
+        return self._add(0, Menu.AddEntryAtBeginning, *args, **kwargs)
 
     def add_before(self, before, *args, **kwargs):
-        self._add(Menu.AddEntryBefore, before, *args, **kwargs)
+        return self._add(Menu.AddEntryBefore, before, *args, **kwargs)
 
     def add_after(self, after, *args, **kwargs):
-        self._add(0, after, *args, **kwargs)
+        return self._add(0, after, *args, **kwargs)
 
     def remove(self, component):
         swi.swi("Toolbox_ObjectMiscOp", "IIII", 0, self.id, Menu.RemoveEntry, component)
