@@ -3,6 +3,7 @@
 import ctypes
 from riscos_toolbox.gadgets import Gadget, GadgetDefinition
 from riscos_toolbox.events import ToolboxEvent
+from riscos_toolbox._types import Point
 
 
 class PopUp(Gadget):
@@ -36,8 +37,21 @@ class PopUpDefinition(GadgetDefinition):
 class PopUpAboutToBeShownEvent(ToolboxEvent):
     event_id = PopUp.AboutToBeShown
 
-    _fields_ = [("_menu_id", ctypes.c_int32)]
+    ShowType_Default = 0
+    ShowType_TopLeft = 2
+
+    _fields_ = [("_menu_id", ctypes.c_int32),
+                ("_show_type", ctypes.c_int32),
+                ("_pos", Point)]
 
     @property
     def menu_id(self):
         return self._menu_id
+
+    @property
+    def show_type(self):
+        return self._show_type
+
+    @property
+    def top_left(self):
+        return self._pos if self._show_type == PopUpAboutToBeShownEvent.ShowType_TopLeft else None

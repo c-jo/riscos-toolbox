@@ -15,6 +15,7 @@ class OptionButton(Gadget):
     GetEvent = _type + 3
     SetState = _type + 4
     GetState = _type + 5
+    SetFont  = _type + 6
 
     # Events
     StateChanged = 0x82882  # Window_SWIChunkBase (0x82880) + 2
@@ -22,6 +23,8 @@ class OptionButton(Gadget):
     # Flags
     StateChanged_Adjust = 0x00000001
     StateChanged_Select = 0x00000004
+    GenerateUserStateChanged = 0x00000001
+    On                       = 0x00000004
 
     # Getters and setters go here
     @property
@@ -47,6 +50,9 @@ class OptionButton(Gadget):
     @state.setter
     def state(self, state):
         return self._miscop_set_signed(OptionButton.SetState, 1 if state else 0)
+
+    def set_font(self, *args, **kwargs):
+        self._miscop_set_font(OptionButton.SetFont, *args, **kwargs)
 
 
 class OptionButtonDefinition(GadgetDefinition):
