@@ -35,6 +35,7 @@ class PrintDbox(Object):
     Setup               = class_id + 4
     Print               = class_id + 5
     # Constants
+    PageRangeAll = -1
     PrintSave_Sideways = 0x00000001
     PrintSave_Draft    = 0x00000002
 
@@ -44,7 +45,7 @@ class PrintDbox(Object):
 
     @property
     def page_range(self):
-        return PageRange(swi.swi(
+        return PageRange(*swi.swi(
             'Toolbox_ObjectMiscOp', 'IiI;ii', 0, self.id, PrintDbox.GetPageRange))
 
     @page_range.setter
@@ -79,7 +80,7 @@ class PrintDbox(Object):
 
     @property
     def title(self):
-        self._miscop_get_string(PrintDbox.GetTitle)
+        return self._miscop_get_string(PrintDbox.GetTitle)
 
     @property
     def draft(self):
@@ -104,7 +105,7 @@ class PrintDboxSetupAboutToBeShownEvent(AboutToBeShownEvent):
 
 class PrintDboxSaveEvent(ToolboxEvent):
     event_id = PrintDbox.Save
-    _field_ = [
+    _fields_ = [
         ("start_page", ctypes.c_int32),
         ("finish_page", ctypes.c_int32),
         ("copies", ctypes.c_int32),
