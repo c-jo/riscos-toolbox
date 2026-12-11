@@ -19,7 +19,8 @@ def encode_and_len(s, m):
 class Gadget(Component):
     _type = None
 
-    def __subclass_init__(self, cls):
+    def __init_subclass__(cls, **kwargs):
+        super().__init_subclass__(**kwargs)
         if cls._type is not None:
             _gadgets[cls._type] = cls
 
@@ -31,7 +32,8 @@ class Gadget(Component):
 
     @staticmethod
     def create(gadget_type, window, gadget_id):
-        return _gadgets[gadget_type](window, gadget_id)
+        # The gadget type in a template can have the gadget's size in the top half.
+        return _gadgets[gadget_type & 0xffff](window, gadget_id)
 
     @property
     def flags(self):
@@ -45,7 +47,7 @@ class Gadget(Component):
 
     def get_flag(self, flag):
         """Gets one gadget flag."""
-        return self.get_flags() & 1 << flag != 0
+        return self.flags & 1 << flag != 0
 
     def set_flag(self, flag, value):
         """Sets one gadget flag."""
